@@ -182,7 +182,25 @@
             background:rgba(0,0,0,0.88); color:white; font-weight:bold;
             text-align:center; z-index:10001; box-shadow:0 3px 15px rgba(0,0,0,0.4);
         }
-        #gpsDistance { margin: 0 0 10px; font-size: 8px; font-weight: bold; color: white; text-shadow: 0 1px 4px #000; }
+
+        /* Animacja zbliżania do stref GPS */
+        #gpsApproach {
+            display:none; position:fixed; left:50%; top:53%; transform:translate(-50%,-50%);
+            width:230px; height:230px; z-index:0; pointer-events:none; opacity:.96;
+            filter:drop-shadow(0 3px 12px rgba(0,0,0,.45));
+        }
+        #gpsApproach svg { width:100%; height:100%; overflow:visible; }
+        #gpsApproach .outerRing { fill:rgba(76,175,80,.10); stroke:#75e08a; stroke-width:3; stroke-dasharray:7 5; }
+        #gpsApproach .innerRing { fill:rgba(255,190,50,.12); stroke:#ffc247; stroke-width:3; }
+        #gpsApproach .centerPoint { fill:#fff; stroke:#ffc247; stroke-width:3; }
+        #gpsApproach .userPoint { fill:#42d9ff; stroke:#fff; stroke-width:3; transition:cx .8s ease, cy .8s ease; }
+        #gpsApproach .ringLabel { fill:#fff; font: bold 10px Arial,sans-serif; paint-order:stroke; stroke:rgba(0,0,0,.8); stroke-width:3px; stroke-linejoin:round; }
+        #gpsApproach .approachPulse { fill:none; stroke:rgba(66,217,255,.8); stroke-width:2; transform-origin:110px 110px; animation:gpsPulse 2s ease-out infinite; }
+        @keyframes gpsPulse { 0% { transform:scale(.75); opacity:.8; } 100% { transform:scale(1.25); opacity:0; } }
+        #gpsApproachStatus { position:absolute; left:50%; bottom:-23px; transform:translateX(-50%); white-space:nowrap; color:white; font:bold 12px Arial,sans-serif; text-shadow:0 2px 5px #000; }
+        @media (max-height:600px) { #gpsApproach { width:175px; height:175px; top:55%; } }
+
+        #gpsDistance { margin: 0 0 10px; font-size: 18px; font-weight: bold; color: white; text-shadow: 0 1px 4px #000; }
         #logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 80vw; max-height: 80vh; }
         #mainContent { display: none; position: relative; z-index: 1; margin-top: 50px; color: white; }
         h1,h2 { user-select: none; cursor: pointer; margin-bottom: 30px; }
@@ -228,6 +246,21 @@
     
     <div id="warningMsg">Uwaga: może wystąpić problem z wysłaniem polecenia!</div>
     <div id="gpsMessage" role="status" aria-live="polite"></div>
+
+    <div id="gpsApproach" aria-hidden="true">
+        <svg viewBox="0 0 220 220">
+            <circle class="approachPulse" cx="110" cy="110" r="85"></circle>
+            <circle class="outerRing" cx="110" cy="110" r="85"></circle>
+            <circle class="innerRing" cx="110" cy="110" r="29"></circle>
+            <circle class="centerPoint" cx="110" cy="110" r="5"></circle>
+            <circle id="gpsUserPoint" class="userPoint" cx="195" cy="110" r="7"></circle>
+            <text class="ringLabel" x="110" y="17" text-anchor="middle">STREFA 600 m</text>
+            <text class="ringLabel" x="110" y="151" text-anchor="middle">STREFA 200 m</text>
+            <text class="ringLabel" x="110" y="125" text-anchor="middle">BRAMA</text>
+        </svg>
+        <div id="gpsApproachStatus">Oczekiwanie na lokalizację…</div>
+    </div>
+
 
     <div id="christmasText">Wesołych Świąt!</div>
     <canvas id="snowCanvas"></canvas>
@@ -657,6 +690,9 @@
         const gpsToggle = document.getElementById('gpsToggle');
         const gpsMessage = document.getElementById('gpsMessage');
         const gpsDistanceDisplay = document.getElementById('gpsDistance');
+        const gpsApproach = document.getElementById('gpsApproach');
+        const gpsUserPoint = document.getElementById('gpsUserPoint');
+        const gpsApproachStatus = document.getElementById('gpsApproachStatus');
         let gpsWatchId = null;
         let gpsMode = 'off'; // off, waiting, armed, blocked, opened
         let gpsMessageTimer = null;
@@ -685,6 +721,23 @@
             return Math.round(distance) + ' m';
         }
 
+        function updateGpsApproach(distance) {
+            if (!gpsApproach) return;
+            gpsApproach.style.display = 'block';
+            // Punkt porusza się od zewnętrznego okręgu (600 m) w stronę bramy.
+            const progress = Math.max(0, Math.min(1, distance / GPS_ACTIVATION_RADIUS));
+            const x = 110 + progress * 85;
+            gpsUserPoint.setAttribute('cx', x.toFixed(1));
+            gpsUserPoint.setAttribute('cy', '110');
+            if (distance > GPS_ACTIVATION_RADIUS) {
+                gpsApproachStatus.textContent = 'Poza strefą aktywacji';
+            } else if (distance > GPS_OPEN_RADIUS) {
+                gpsApproachStatus.textContent = 'Strefa aktywacji – zbliżasz się';
+            } else {
+                gpsApproachStatus.textContent = 'Strefa 200 m – brama';
+            }
+        }
+
         function stopGps() {
             if (gpsWatchId !== null && navigator.geolocation) {
                 navigator.geolocation.clearWatch(gpsWatchId);
@@ -692,6 +745,7 @@
             gpsWatchId = null;
             gpsMode = 'off';
             if (gpsDistanceDisplay) gpsDistanceDisplay.textContent = 'Odległość: GPS wyłączony';
+            if (gpsApproach) gpsApproach.style.display = 'none';
         }
 
         function handleGpsPosition(position) {
@@ -705,6 +759,7 @@
                 GPS_TARGET.lon
             );
             gpsDistanceDisplay.textContent = 'Odległość: ' + formatGpsDistance(distance);
+            updateGpsApproach(distance);
 
             if (gpsMode === 'waiting') {
                 if (distance <= GPS_OPEN_RADIUS) {
@@ -747,6 +802,8 @@
 
             gpsMode = 'waiting';
             gpsDistanceDisplay.textContent = 'Odległość: ustalanie lokalizacji…';
+            gpsApproach.style.display = 'block';
+            gpsApproachStatus.textContent = 'Oczekiwanie na lokalizację…';
             showGpsMessage('GPS włączony. Sprawdzam Twoją lokalizację…');
             gpsWatchId = navigator.geolocation.watchPosition(
                 handleGpsPosition,

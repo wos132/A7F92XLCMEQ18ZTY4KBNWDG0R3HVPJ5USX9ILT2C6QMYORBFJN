@@ -254,8 +254,8 @@
             <circle class="innerRing" cx="110" cy="110" r="29"></circle>
             <circle class="centerPoint" cx="110" cy="110" r="5"></circle>
             <circle id="gpsUserPoint" class="userPoint" cx="195" cy="110" r="7"></circle>
-            <text class="ringLabel" x="110" y="17" text-anchor="middle">STREFA 600 m</text>
-            <text class="ringLabel" x="110" y="151" text-anchor="middle">STREFA 200 m</text>
+            <text class="ringLabel" x="110" y="17" text-anchor="middle">600 m</text>
+            <text class="ringLabel" x="110" y="151" text-anchor="middle">200 m</text>
             <text class="ringLabel" x="110" y="125" text-anchor="middle">BRAMA</text>
         </svg>
         <div id="gpsApproachStatus">Oczekiwanie na lokalizację…</div>
@@ -734,7 +734,7 @@
             } else if (distance > GPS_OPEN_RADIUS) {
                 gpsApproachStatus.textContent = 'Strefa aktywacji – zbliżasz się';
             } else {
-                gpsApproachStatus.textContent = 'Strefa 200 m – brama';
+                gpsApproachStatus.textContent = 'W strefie końcowej';
             }
         }
 

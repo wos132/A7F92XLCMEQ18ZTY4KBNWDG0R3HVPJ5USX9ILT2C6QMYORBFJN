@@ -182,6 +182,7 @@
             background:rgba(0,0,0,0.88); color:white; font-weight:bold;
             text-align:center; z-index:10001; box-shadow:0 3px 15px rgba(0,0,0,0.4);
         }
+        #gpsDistance { margin: 0 0 10px; font-size: 18px; font-weight: bold; color: white; text-shadow: 0 1px 4px #000; }
         #logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 80vw; max-height: 80vh; }
         #mainContent { display: none; position: relative; z-index: 1; margin-top: 50px; color: white; }
         h1,h2 { user-select: none; cursor: pointer; margin-bottom: 30px; }
@@ -262,6 +263,7 @@
     <img src="ElektronikEle_preview_rev_1.png" id="logo" alt="Logo ElektronikEle" />
     
     <div id="mainContent">
+        <div id="gpsDistance" aria-live="polite">Odległość: GPS wyłączony</div>
         <h2 id="status">Dzień Dobry <span id="username"></span></h2>
         <button class="actionBtn" id="btn1">Otwieranie Bramy</button>
     </div>
@@ -654,6 +656,7 @@
         const GPS_OPEN_RADIUS = 200;
         const gpsToggle = document.getElementById('gpsToggle');
         const gpsMessage = document.getElementById('gpsMessage');
+        const gpsDistanceDisplay = document.getElementById('gpsDistance');
         let gpsWatchId = null;
         let gpsMode = 'off'; // off, waiting, armed, blocked, opened
         let gpsMessageTimer = null;
@@ -677,12 +680,18 @@
             return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
+        function formatGpsDistance(distance) {
+            if (distance >= 1000) return (distance / 1000).toFixed(2).replace('.', ',') + ' km';
+            return Math.round(distance) + ' m';
+        }
+
         function stopGps() {
             if (gpsWatchId !== null && navigator.geolocation) {
                 navigator.geolocation.clearWatch(gpsWatchId);
             }
             gpsWatchId = null;
             gpsMode = 'off';
+            if (gpsDistanceDisplay) gpsDistanceDisplay.textContent = 'Odległość: GPS wyłączony';
         }
 
         function handleGpsPosition(position) {
@@ -695,6 +704,7 @@
                 GPS_TARGET.lat,
                 GPS_TARGET.lon
             );
+            gpsDistanceDisplay.textContent = 'Odległość: ' + formatGpsDistance(distance);
 
             if (gpsMode === 'waiting') {
                 if (distance <= GPS_OPEN_RADIUS) {
@@ -736,6 +746,7 @@
             }
 
             gpsMode = 'waiting';
+            gpsDistanceDisplay.textContent = 'Odległość: ustalanie lokalizacji…';
             showGpsMessage('GPS włączony. Sprawdzam Twoją lokalizację…');
             gpsWatchId = navigator.geolocation.watchPosition(
                 handleGpsPosition,

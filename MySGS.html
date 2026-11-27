@@ -1,418 +1,906 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Logo jako favicon (ikona w zakładce i na ekranie głównym telefonu) -->
-    <link rel="icon" type="image/png" href="iconmysgs.png">
-    <link rel="apple-touch-icon" href="iconmysgs.png">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>My SGS</title>
+    <meta name="theme-color" content="#000000"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <link rel="apple-touch-icon" href="icon.jpg"/>
+    <link rel="manifest" href="manifest.json"/>
+    
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            margin: 0;
-            background: #0d0e14;
-            color: #e5e5e5;
-            min-height: 100vh;
-        }
-        .header {
-            background: linear-gradient(135deg, #1c1433, #0f0b1f);
-            color: #f0f0ff;
-            padding: 18px 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.7);
-        }
-        .header h1 { margin: 0; font-size: 1.7em; font-weight: 600; letter-spacing: 0.5px; }
-        .header-actions { position: absolute; right: 20px; display: flex; gap: 24px; }
-        .action-btn {
-            font-size: 38px;
-            cursor: pointer;
-            user-select: none;
-            transition: transform 0.18s, color 0.2s;
-            color: #c7b6ff;
-        }
-        .action-btn:hover { transform: scale(1.2); color: #e0d4ff; }
-
-        .main-screen {
-            padding: 20px;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 18px;
-        }
-
-        .widget {
-            background: #14151f;
-            border-radius: 20px;
-            padding: 24px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.55);
-            transition: transform 0.2s, box-shadow 0.2s;
-            position: relative;
-            overflow: hidden;
-        }
-        .widget.edit-mode {
-            transform: scale(1.04);
-            box-shadow: 0 10px 30px rgba(120, 80, 220, 0.35);
-        }
-        .widget .remove-btn {
-            display: none;
-            position: absolute;
-            top: -14px;
-            right: -14px;
-            width: 38px;
-            height: 38px;
-            background: #ff3b5c;
-            color: white;
-            border: none;
-            border-radius: 50%;
-            font-size: 24px;
-            line-height: 38px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(255,59,92,0.5);
-            z-index: 10;
-        }
-        .widget.edit-mode .remove-btn { display: block; }
-
-        button {
-            padding: 16px 48px;
-            background: #6a4aff;
-            color: white;
-            border: none;
-            border-radius: 14px;
-            font-size: 1.3em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            width: 100%;
-            margin-top: 12px;
-        }
-        button:hover {
-            background: #7a5aff;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(106,74,255,0.4);
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 120px;
-            height: 64px;
-            margin: 20px auto;
-            display: block;
-        }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider {
-            position: absolute; cursor: pointer; inset: 0;
-            background: #2a2f44; transition: .4s; border-radius: 64px;
-        }
-        .slider:before {
-            position: absolute; content:""; height:56px; width:56px; left:4px; bottom:4px;
-            background: #e0d4ff; transition: .4s; border-radius:50%; box-shadow:0 3px 10px rgba(0,0,0,0.5);
-        }
-        input:checked + .slider { background: #8a6aff; }
-        input:checked + .slider:before { transform: translateX(56px); }
-
-        .simple-display {
-            background: #000;
-            color: #d0bfff;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 4.2rem;
-            font-weight: bold;
-            padding: 24px 28px;
-            border-radius: 16px;
-            text-align: center;
-            min-height: 110px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            letter-spacing: 4px;
-            box-shadow: inset 0 0 30px rgba(208,191,255,0.15), 0 0 20px rgba(208,191,255,0.25);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 100%;
-        }
-
-        .label {
-            font-size: 1.4em;
-            color: #c7b6ff;
-            text-align: center;
-            margin-bottom: 16px;
-            font-weight: 500;
-        }
-
-        #modal {
+        /* Styl dla skanera */
+        #qr-reader-container {
             display: none;
             position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.85);
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 10000;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
-            z-index: 200;
         }
-        .modal-content {
-            background: #14151f;
-            color: #e0e0ff;
-            padding: 36px;
-            border-radius: 20px;
-            width: 400px;
-            max-width: 92%;
+        #qr-reader { width: 300px; border-radius: 10px; overflow: hidden; }
+        .close-qr { margin-top: 20px; padding: 10px 20px; background: red; color: white; border: none; border-radius: 5px; }
+
+        #installBlock{
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:black;
+            display:none;
+            justify-content:center;
+            align-items:center;
+            z-index:9999;
+        }
+        #installBox{
+            text-align:center;
+            background:rgba(0,0,0,0.8);
+            padding:30px;
+            border-radius:10px;
+        }
+        #installBox h2{
+            margin-bottom:10px;
+        }
+        #installBtn{
+            margin-top:20px;
+            padding:12px 25px;
+            font-size:18px;
+            border:none;
+            border-radius:8px;
+            background:#4CAF50;
+            color:white;
+            cursor:pointer;
+        }
+        body {
+            font-family: Arial, sans-serif;
             text-align: center;
-            box-shadow: 0 14px 50px rgba(0,0,0,0.8);
+            padding: 0;
+            margin: 0;
+            height: 100vh;
+            background: url('img1.jpg') no-repeat center center fixed;
+            background-size: cover;
+            position: relative;
+            color: white;
+            overflow: hidden;
         }
-        textarea {
+        #christmasText {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            font-weight: bold;
+            color: #ff0000;
+            text-shadow: 
+                0 0 10px #fff,
+                0 0 20px #fff,
+                0 0 30px #ff0000,
+                0 0 40px #ff0000,
+                0 0 50px #ff0000;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #newYearText {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 45px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 
+                0 0 20px #fff,
+                0 0 40px #FF8C00,
+                0 0 60px #FF4500;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #halloweenText {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff7518;
+            text-shadow:
+                0 0 10px #000,
+                0 0 20px #ff7518,
+                0 0 40px #ff4500,
+                0 0 60px #8a2be2;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            animation: halloweenPulse 1.2s ease-in-out infinite alternate;
+        }
+        @keyframes halloweenPulse {
+            from { text-shadow: 0 0 10px #000, 0 0 20px #ff7518, 0 0 30px #ff4500; }
+            to   { text-shadow: 0 0 15px #000, 0 0 35px #ff7518, 0 0 70px #8a2be2; }
+        }
+        #halloweenCanvas {
+            position: fixed;
+            top: 0; left: 0;
             width: 100%;
-            padding: 16px;
-            margin: 16px 0 24px;
-            background: #0d0e14;
-            color: #e0e0ff;
-            border: none;
-            border-radius: 14px;
-            font-family: monospace;
-            font-size: 1.1em;
-            resize: vertical;
-            min-height: 130px;
-            box-shadow: inset 0 0 12px rgba(0,0,0,0.6);
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
         }
-        #qr-video {
+        #snowCanvas, #fireworksCanvas {
+            position: fixed;
+            top: 0; left: 0;
             width: 100%;
-            max-width: 380px;
-            border-radius: 16px;
-            margin: 24px 0;
-            transform: scale(1.02);
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
         }
-        .scanner-status {
-            text-align: center;
-            margin: 12px 0;
-            color: #c7b6ff;
-            font-size: 1.1em;
+        #updateScreen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.85); color: white; display: none; 
+            flex-direction: column; justify-content: center; align-items: center; 
+            z-index: 100; 
+        }
+        #progressBar { margin-top: 30px; width: 70%; height: 20px; background: rgba(255,255,255,0.2); border-radius: 10px; overflow: hidden; }
+        #progressBarInner { width: 0%; height: 100%; background: #4CAF50; transition: width 0.3s linear; }
+        #settingsBtn { 
+            position: fixed; top: 10px; right: 10px; padding: 6px; font-size: 20px; 
+            border: none; border-radius: 50%; background: rgba(0,0,0,0.5); color: white; 
+            cursor: pointer; z-index: 20; width: 36px; height: 36px; 
+        }
+        #bgSettings { 
+            display:none; position:fixed; top:50px; right:10px; background:rgba(0,0,0,0.7); 
+            padding:15px; border-radius:8px; z-index:50; color:white; 
+        }
+        #bgSettings button { display:block; margin:5px 0; padding:6px 10px; background:rgba(255,255,255,0.2); border:none; border-radius:4px; color:white; cursor:pointer; }
+        #bgSettings button:hover { background:rgba(255,255,255,0.4); }
+        #bgSettings input { width:100%; padding:5px; border-radius:4px; border:none; margin-top:5px; }
+        #gpsSetting {
+            display:flex; align-items:center; justify-content:space-between;
+            gap:12px; margin:10px 0; padding:9px 10px;
+            background:rgba(255,255,255,0.12); border-radius:6px;
+            font-weight:bold;
+        }
+        #gpsToggle { width:22px; height:22px; accent-color:#4CAF50; }
+        #gpsMessage {
+            display:none; position:fixed; left:50%; bottom:85px;
+            transform:translateX(-50%); width:max-content; max-width:90vw;
+            padding:13px 18px; border-radius:9px;
+            background:rgba(0,0,0,0.88); color:white; font-weight:bold;
+            text-align:center; z-index:10001; box-shadow:0 3px 15px rgba(0,0,0,0.4);
+        }
+        #logo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 80vw; max-height: 80vh; }
+        #mainContent { display: none; position: relative; z-index: 1; margin-top: 50px; color: white; }
+        h1,h2 { user-select: none; cursor: pointer; margin-bottom: 30px; }
+        button.actionBtn { 
+            padding: 15px 30px; font-size: 18px; font-weight: bold; cursor: pointer; 
+            margin: 10px auto; width: 260px; height: 60px; background-color: rgba(255, 255, 255, 0.3); 
+            color: black; border-radius: 8px; backdrop-filter: blur(4px); border: 3px solid #4CAF50; 
+            transition: transform 0.1s ease, background-color 0.3s ease; display: block; 
+        }
+        button.actionBtn:hover { background-color: rgba(255, 255, 255, 0.5); }
+        button.actionBtn:active { transform: scale(0.97); }
+        #loginNoticeBtn { 
+            font-size: 36px; color: white; background: none; padding: 0; border: none; 
+            cursor: pointer; transition: opacity 0.3s ease; display: none; max-width: 90vw; 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+        }
+        .version { 
+            position: fixed; bottom: 10px; right: 10px; color: white; font-size: 14px; 
+            background-color: rgba(0, 0, 0, 0.4); padding: 5px 10px; border-radius: 6px; z-index: 10; 
+        }
+        .logo { position: fixed; bottom: 10px; left: 10px; z-index: 10; display: none; }
+        .logo img { height: 80px; width: auto; border-radius: 6px; background-color: rgba(0, 0, 0, 0.4); padding: 3px; }
+        #warningMsg { 
+            position: fixed; bottom: 0; left: 0; width: 100%; padding: 12px; 
+            background: rgba(255, 0, 0, 0.7); color: white; text-align: center; 
+            font-weight: bold; z-index: 200; display: none; 
         }
     </style>
 </head>
 <body>
-
-    <div class="header">
-        <h1>My SGS</h1>
-        <div class="header-actions">
-            <span class="action-btn" id="editBtn">✎</span>
-            <span class="action-btn" onclick="openModal()">+</span>
-        </div>
+    <div id="qr-reader-container">
+        <div id="qr-reader"></div>
+        <button class="close-qr" onclick="stopQrScanner()">Anuluj</button>
     </div>
 
-    <div class="main-screen" id="main-screen"></div>
-
-    <div id="modal">
-        <div class="modal-content">
-            <h2>Dodaj widżet</h2>
-            <button onclick="startQRScanner()">Skanuj QR</button><br><br>
-            <button onclick="showManualInput()">Wpisz kod ręcznie</button>
-
-            <div id="qr-scanner" style="display:none; margin:28px 0;">
-                <div class="scanner-status">Skanuje... (trzymaj kod w kadrze, dobrze oświetlony)</div>
-                <video id="qr-video" autoplay playsinline muted></video>
-                <br><button onclick="stopQRScanner()" style="margin-top:20px;">Anuluj</button>
-            </div>
-
-            <div id="manual-input" style="display:none; margin-top:28px;">
-                <label>Wklej cały kod:</label>
-                <textarea id="full-code" placeholder="T(zAM3zOp4JCYabvYGvtKIz9Gv0My3OIYs)TP(V3)PM(switch)O(Brama)M" spellcheck="false"></textarea>
-                <button onclick="addFromFullCode()">Dodaj</button>
-            </div>
+    <div id="installBlock">
+        <div id="installBox">
+            <h2>Zainstaluj aplikację</h2>
+            <p>Aby korzystać z My SGS musisz zainstalować aplikację.</p>
+            <button id="installBtn">Zainstaluj aplikację</button>
         </div>
     </div>
+    
+    <div id="warningMsg">Uwaga: może wystąpić problem z wysłaniem polecenia!</div>
+    <div id="gpsMessage" role="status" aria-live="polite"></div>
 
-    <!-- ZXing – nowoczesny i niezawodny skaner QR -->
-    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <div id="christmasText">Wesołych Świąt!</div>
+    <canvas id="snowCanvas"></canvas>
+
+    <div id="newYearText"></div>
+    <canvas id="fireworksCanvas"></canvas>
+    <div id="halloweenText"></div>
+    <canvas id="halloweenCanvas"></canvas>
+
+    <div id="updateScreen">
+        <h2>Dostępna nowa wersja aplikacji</h2>
+        <p>Trwa aktualizacja...</p>
+        <div id="progressBar"><div id="progressBarInner"></div></div>
+    </div>
+
+    <button id="settingsBtn">⚙️</button>
+    <div id="bgSettings">
+        <h3>Wybierz tło</h3>
+        <label id="gpsSetting" for="gpsToggle">
+            <span>GPS – automatyczne otwieranie</span>
+            <input type="checkbox" id="gpsToggle">
+        </label>
+        <button class="bgBtn" data-img="img1.jpg">Tło 1</button>
+        <button class="bgBtn" data-img="img2.jpg">Tło 2</button>
+        <button class="bgBtn" data-img="img3.jpg">Tło 3</button>
+        <hr style="margin:10px 0; border-color:#888;">
+        <input type="text" id="customBgUrl" placeholder="Własny URL tła">
+        <button id="applyCustomBg">Zastosuj</button>
+        <hr style="margin:10px 0; border-color:#ff4444;">
+        <button id="resetAppBtn" style="background: #ff4444; width: 100%; font-weight: bold;">⚠️ Resetuj Aplikację</button>
+    </div>
+
+    <img src="ElektronikEle_preview_rev_1.png" id="logo" alt="Logo ElektronikEle" />
+    
+    <div id="mainContent">
+        <h2 id="status">Dzień Dobry <span id="username"></span></h2>
+        <button class="actionBtn" id="btn1">Otwieranie Bramy</button>
+    </div>
+
+    <button id="loginNoticeBtn">Kliknij, aby podać imię</button>
+
+    <div class="version">Wersja: <span id="appVersion">SGS 3.0</span></div>
+    <div class="logo">
+        <img src="ElektronikEle_preview_rev_1.png" alt="Logo">
+    </div>
+
     <script>
-        let widgets = JSON.parse(localStorage.getItem('mySgsWidgets') || '[]');
-        const mainScreen = document.getElementById('main-screen');
-        let codeReader;
-        let sortable = null;
-        let isEditMode = false;
 
-        document.getElementById('editBtn').onclick = toggleEditMode;
+        const resetAppBtn = document.getElementById('resetAppBtn');
 
-        function toggleEditMode() {
-            isEditMode = !isEditMode;
-            document.getElementById('editBtn').textContent = isEditMode ? '✔' : '✎';
-            document.querySelectorAll('.widget').forEach(w => w.classList.toggle('edit-mode', isEditMode));
+        resetAppBtn.addEventListener('click', () => {
+            // Potwierdzenie, żeby użytkownik nie kliknął przez przypadek
+            const confirmReset = confirm("Czy na pewno chcesz usunąć WSZYSTKIE dane? (Imię, Token, PIN i ustawienia zostaną skasowane)");
+    
+            if (confirmReset) {
+                localStorage.clear(); // Czyści całe localStorage
+                alert("Dane zostały usunięte. Aplikacja uruchomi się ponownie.");
+                window.location.reload(); // Odświeża stronę, aby wrócić do stanu początkowego
+            }
+        });
 
-            if (isEditMode) {
-                sortable = Sortable.create(mainScreen, {
-                    animation: 180,
-                    handle: '.widget',
-                    onEnd: () => {
-                        const newOrder = Array.from(mainScreen.children).map(el => {
-                            const pin = el.dataset.pin;
-                            return widgets.find(w => w.pin === pin);
-                        }).filter(Boolean);
-                        widgets = newOrder;
-                        localStorage.setItem('mySgsWidgets', JSON.stringify(widgets));
-                    }
+        // === ZMIENNE GLOBALNE ===
+        let blynkToken = localStorage.getItem("SGS_token");
+        let selectedPin = localStorage.getItem("SGS_pin");
+        let selectedPinIndex = localStorage.getItem("SGS_pinIndex");
+        let isAuthorized = localStorage.getItem("SGS_auth");
+        let html5QrCode = null;
+
+        // === SKANER QR ===
+        function startQrScanner() {
+            document.getElementById('qr-reader-container').style.display = 'flex';
+            html5QrCode = new Html5Qrcode("qr-reader");
+            html5QrCode.start(
+                { facingMode: "environment" }, 
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (decodedText) => {
+                    localStorage.setItem("SGS_token", decodedText);
+                    blynkToken = decodedText;
+                    stopQrScanner();
+                    authStart(); // Wznów proces autoryzacji
+                },
+                (errorMessage) => { /* błędy ignorujemy, aż znajdzie kod */ }
+            ).catch(err => {
+                alert("Błąd kamery: " + err);
+                stopQrScanner();
+            });
+        }
+
+        function stopQrScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById('qr-reader-container').style.display = 'none';
                 });
-            } else if (sortable) {
-                sortable.destroy();
-                sortable = null;
+            } else {
+                document.getElementById('qr-reader-container').style.display = 'none';
             }
         }
 
-        function openModal() {
-            document.getElementById('modal').style.display = 'flex';
-            document.getElementById('full-code').value = '';
+        // === AUTORYZACJA ===
+        function authStart() {
+            if (!blynkToken) {
+                let choice = confirm("Brak TOKENU Blynk. Czy chcesz go ZESKANOWAĆ z kodu QR?\n(Wybierz 'Anuluj', aby wpisać ręcznie)");
+                if (choice) {
+                    startQrScanner();
+                    return; // Przerwij, skaner sam wywoła authStart po sukcesie
+                } else {
+                    blynkToken = prompt("Podaj TOKEN Blynk ręcznie:");
+                    if (!blynkToken) return authStart();
+                    localStorage.setItem("SGS_token", blynkToken);
+                }
+            }
+
+            if (isAuthorized === "true") return;
+            const userPin = prompt(`Podaj PIN T${Number(selectedPinIndex) + 1}M:`);
+            if (userPin !== selectedPin) {
+                alert("Błędny PIN!");
+                return authStart();
+            }
+            localStorage.setItem("SGS_auth", "true");
+            isAuthorized = "true";
         }
 
-        function closeModal() {
-            document.getElementById('modal').style.display = 'none';
-            stopQRScanner();
+        // === PWA INSTALL PROMPT ===
+        let deferredPrompt = null;
+        const installBlock = document.getElementById("installBlock");
+        const installBtn = document.getElementById("installBtn");
+        const isAndroid = /Android/i.test(navigator.userAgent);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        
+        if (isAndroid && !isStandalone) {
+            installBlock.style.display = "flex";
         }
 
-        function startQRScanner() {
-            document.getElementById('qr-scanner').style.display = 'block';
-            document.getElementById('manual-input').style.display = 'none';
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (isAndroid && !isStandalone) {
+                installBlock.style.display = "flex";
+            }
+        });
 
-            const video = document.getElementById('qr-video');
-            codeReader = new ZXing.BrowserMultiFormatReader();
+        installBtn.addEventListener("click", async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const result = await deferredPrompt.userChoice;
+            if (result.outcome === 'accepted') {
+                installBlock.style.display = "none";
+            }
+            deferredPrompt = null;
+        });
 
-            codeReader.decodeFromVideoDevice(null, 'qr-video', (result, err) => {
-                if (result) {
-                    processCode(result.text.trim());
-                    stopQRScanner();
+        // === ŚWIĘTA ===
+        const today = new Date();
+        const month = today.getMonth() + 1;
+        const day = today.getDate();
+        let edition = "";
+        let showChristmasEffect = false;
+        let showNewYearEffect = false;
+        let newYearMessage = "";
+        let showHalloweenEffect = false;
+        let halloweenMessage = "";
+
+        if (month === 12 && day >= 1 && day <= 28) {
+            edition = "Christmas Edition";
+            showChristmasEffect = true;
+        } else if (month === 12 && day >= 30 || (month === 1 && day === 1)) {
+            edition = "New Year Edition";
+            showNewYearEffect = true;
+            newYearMessage = (month === 12) ? "Szczęśliwego Sylwestra!" : "Szczęśliwego Nowego Roku!";
+        } else if (month === 10 && day >= 29) {
+            edition = "Halloween Edition";
+            showHalloweenEffect = true;
+            halloweenMessage = "🎃 Strasznego Halloween! 🎃";
+        }
+
+        const baseVersion = "SGS 2.1";
+        const fullVersion = edition ? `${baseVersion} ${edition}` : baseVersion;
+        document.getElementById('appVersion').textContent = fullVersion;
+        const APP_VERSION = fullVersion;
+
+        const SHOW_WARNING = 0;
+        const warningMsg = document.getElementById('warningMsg');
+        if(SHOW_WARNING) warningMsg.style.display = 'block';
+
+        // === EFEKTY ŚWIĄTECZNE I SYLWESTROWE ===
+        if (showChristmasEffect && !sessionStorage.getItem('christmasShown')) {
+            sessionStorage.setItem('christmasShown', 'true');
+            const christmasText = document.getElementById('christmasText');
+            const snowCanvas = document.getElementById('snowCanvas');
+            const ctx = snowCanvas.getContext('2d');
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+            christmasText.style.opacity = '1';
+            let snowflakes = [];
+            for(let i = 0; i < 150; i++) {
+                snowflakes.push({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    r: Math.random() * 4 + 1,
+                    d: Math.random() + 1,
+                    speed: Math.random() * 1 + 0.5
+                });
+            }
+            function drawSnow() {
+                ctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+                ctx.beginPath();
+                for(let i = 0; i < snowflakes.length; i++) {
+                    let f = snowflakes[i];
+                    ctx.moveTo(f.x, f.y);
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+                    f.y += f.speed;
+                    f.x += Math.sin(f.y / 30) * 0.5;
+                    if(f.y > snowCanvas.height) f.y = -10;
+                    if(f.x > snowCanvas.width) f.x = 0;
+                    if(f.x < 0) f.x = snowCanvas.width;
                 }
-                if (err && !(err instanceof ZXing.NotFoundException)) {
-                    console.error('Błąd skanera:', err);
+                ctx.fill();
+                requestAnimationFrame(drawSnow);
+            }
+            drawSnow();
+            setTimeout(() => {
+                christmasText.style.opacity = '0';
+                snowCanvas.style.display = 'none';
+            }, 4000);
+        }
+
+        if (showNewYearEffect && !sessionStorage.getItem('newYearShown')) {
+            sessionStorage.setItem('newYearShown', 'true');
+            const newYearText = document.getElementById('newYearText');
+            const fireworksCanvas = document.getElementById('fireworksCanvas');
+            const ctx = fireworksCanvas.getContext('2d');
+            fireworksCanvas.width = window.innerWidth;
+            fireworksCanvas.height = window.innerHeight;
+            newYearText.textContent = newYearMessage;
+            newYearText.style.opacity = '1';
+            let particles = [];
+            function createFirework() {
+                const x = Math.random() * fireworksCanvas.width;
+                const y = Math.random() * fireworksCanvas.height * 0.6 + fireworksCanvas.height * 0.2;
+                const color = `hsl(${Math.random()*360}, 100%, 50%)`;
+                const particleCount = 80 + Math.random() * 60;
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: x, y: y,
+                        vx: Math.random() * 8 - 4,
+                        vy: Math.random() * 8 - 6,
+                        radius: Math.random() * 2 + 1,
+                        color: color, alpha: 1,
+                        decay: Math.random() * 0.02 + 0.015
+                    });
                 }
-            }).catch(err => {
-                alert('Nie udało się uruchomić skanera QR.\n\nSprawdź:\n- uprawnienia kamery\n- oświetlenie\n- czy strona jest na https\n\nBłąd: ' + err.message);
+            }
+            function drawFireworks() {
+                ctx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    let p = particles[i];
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.alpha -= p.decay;
+                    if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                if (Math.random() < 0.12) createFirework();
+                requestAnimationFrame(drawFireworks);
+            }
+            for (let i = 0; i < 8; i++) { setTimeout(createFirework, i * 500); }
+            drawFireworks();
+            setTimeout(() => {
+                newYearText.style.opacity = '0';
+                fireworksCanvas.style.display = 'none';
+            }, 6000);
+        }
+        if (showHalloweenEffect && !sessionStorage.getItem('halloweenShown')) {
+    sessionStorage.setItem('halloweenShown', 'true');
+    const halloweenText = document.getElementById('halloweenText');
+    const hCanvas = document.getElementById('halloweenCanvas');
+    const hctx = hCanvas.getContext('2d');
+    hCanvas.width = window.innerWidth;
+    hCanvas.height = window.innerHeight;
+    halloweenText.textContent = halloweenMessage;
+    halloweenText.style.opacity = '1';
+
+    const icons = ['🎃', '👻', '🦇', '🕷️', '💀'];
+    let sprites = [];
+    for (let i = 0; i < 35; i++) {
+        sprites.push({
+            x: Math.random() * hCanvas.width,
+            y: Math.random() * hCanvas.height,
+            size: Math.random() * 24 + 20,
+            speed: Math.random() * 1.2 + 0.4,
+            icon: icons[Math.floor(Math.random() * icons.length)],
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+
+    let flash = 0;
+    let halloweenRunning = true;
+
+    function drawHalloween() {
+        if (!halloweenRunning) return;
+        hctx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+
+        // ciemna, fioletowa poświata
+        hctx.fillStyle = 'rgba(20, 0, 30, 0.45)';
+        hctx.fillRect(0, 0, hCanvas.width, hCanvas.height);
+
+        // unoszące się ikonki
+        sprites.forEach(s => {
+            s.y -= s.speed;
+            s.phase += 0.03;
+            s.x += Math.sin(s.phase) * 0.8;
+            if (s.y < -50) {
+                s.y = hCanvas.height + 50;
+                s.x = Math.random() * hCanvas.width;
+            }
+            hctx.font = `${s.size}px serif`;
+            hctx.fillText(s.icon, s.x, s.y);
+        });
+
+        // losowy rozbłysk pioruna
+        if (Math.random() < 0.006) flash = 1;
+        if (flash > 0) {
+            hctx.fillStyle = `rgba(255, 255, 255, ${flash * 0.6})`;
+            hctx.fillRect(0, 0, hCanvas.width, hCanvas.height);
+            flash -= 0.05;
+        }
+
+        requestAnimationFrame(drawHalloween);
+    }
+    drawHalloween();
+
+    setTimeout(() => {
+        halloweenText.style.opacity = '0';
+        hCanvas.style.display = 'none';
+        halloweenRunning = false; // zatrzymuje pętlę animacji
+    }, 6000);
+}
+
+        // === GŁÓWNA LOGIKA APLIKACJI ===
+        function capitalizeName(name) {
+            return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+        }
+
+        const logo = document.getElementById('logo');
+        const mainContent = document.getElementById('mainContent');
+        const loginNoticeBtn = document.getElementById('loginNoticeBtn');
+        const status = document.getElementById('status');
+        const usernameSpan = document.getElementById('username');
+        const openGateBtn = document.getElementById('btn1');
+        const bottomLogo = document.querySelector('.logo');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const updateScreen = document.getElementById("updateScreen");
+        const progressBarInner = document.getElementById("progressBarInner");
+        const bgSettings = document.getElementById('bgSettings');
+        const bgButtons = document.querySelectorAll('.bgBtn');
+        const customBgInput = document.getElementById('customBgUrl');
+        const applyCustomBgBtn = document.getElementById('applyCustomBg');
+
+        let userId = null;
+        let longPressTimer = null;
+        let dragEnabled = false;
+
+        function checkUpdate() {
+            const storedVersion = localStorage.getItem("SGS_version");
+            if (storedVersion !== APP_VERSION) {
+                updateScreen.style.display = "flex";
+                mainContent.style.display = "none";
+                settingsBtn.style.display = "none";
+                logo.style.display = "none";
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 10;
+                    progressBarInner.style.width = progress + "%";
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        localStorage.setItem("SGS_version", APP_VERSION);
+                        updateScreen.style.display = "none";
+                        settingsBtn.style.display = "block";
+                        showLogoThenAskName();
+                    }
+                }, 500);
+            } else {
+                showLogoThenAskName();
+            }
+        }
+
+        settingsBtn.addEventListener('click', () => {
+            dragEnabled = !dragEnabled;
+            settingsBtn.style.background = dragEnabled ? "rgba(0,128,0,0.7)" : "rgba(0,0,0,0.5)";
+            bgSettings.style.display = bgSettings.style.display === 'none' ? 'block' : 'none';
+        });
+
+        bgButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const img = btn.getAttribute('data-img');
+                document.body.style.background = `url('${img}') no-repeat center center fixed`;
+                document.body.style.backgroundSize = 'cover';
+                localStorage.setItem('SGS_bg', img);
             });
-        }
+        });
 
-        function stopQRScanner() {
-            if (codeReader) {
-                codeReader.reset();
-                codeReader = null;
+        applyCustomBgBtn.addEventListener('click', () => {
+            const url = customBgInput.value.trim();
+            if(url) {
+                document.body.style.background = `url('${url}') no-repeat center center fixed`;
+                document.body.style.backgroundSize = 'cover';
+                localStorage.setItem('SGS_bg', url);
             }
-            const video = document.getElementById('qr-video');
-            if (video?.srcObject) {
-                video.srcObject.getTracks().forEach(track => track.stop());
+        });
+
+        const savedBg = localStorage.getItem('SGS_bg');
+        if(savedBg) {
+            document.body.style.background = `url('${savedBg}') no-repeat center center fixed`;
+            document.body.style.backgroundSize = 'cover';
+        }
+
+        // === AUTOMATYCZNE OTWIERANIE BRAMY GPS ===
+        // Współrzędne: 54°06'52.5"N 18°40'09.8"E
+        const GPS_TARGET = { lat: 54.1145833333, lon: 18.6693888889 };
+        const GPS_ACTIVATION_RADIUS = 600;
+        const GPS_OPEN_RADIUS = 200;
+        const gpsToggle = document.getElementById('gpsToggle');
+        const gpsMessage = document.getElementById('gpsMessage');
+        let gpsWatchId = null;
+        let gpsMode = 'off'; // off, waiting, armed, blocked, opened
+        let gpsMessageTimer = null;
+
+        function showGpsMessage(message, duration = 4500) {
+            gpsMessage.textContent = message;
+            gpsMessage.style.display = 'block';
+            if (gpsMessageTimer) clearTimeout(gpsMessageTimer);
+            gpsMessageTimer = setTimeout(() => {
+                gpsMessage.style.display = 'none';
+            }, duration);
+        }
+
+        function distanceInMeters(lat1, lon1, lat2, lon2) {
+            const earthRadius = 6371000;
+            const toRad = value => value * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+            return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function stopGps() {
+            if (gpsWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(gpsWatchId);
             }
-            document.getElementById('qr-scanner').style.display = 'none';
+            gpsWatchId = null;
+            gpsMode = 'off';
         }
 
-        function showManualInput() {
-            document.getElementById('qr-scanner').style.display = 'none';
-            document.getElementById('manual-input').style.display = 'block';
-        }
+        function handleGpsPosition(position) {
+            // Pomijamy bardzo niedokładne odczyty, żeby ograniczyć fałszywe uruchomienia.
+            if (position.coords.accuracy > 100) return;
 
-        function addFromFullCode() {
-            const text = document.getElementById('full-code').value.trim();
-            if (!text) return alert('Wklej kod');
-            processCode(text);
-        }
+            const distance = distanceInMeters(
+                position.coords.latitude,
+                position.coords.longitude,
+                GPS_TARGET.lat,
+                GPS_TARGET.lon
+            );
 
-        function processCode(text) {
-            const cleaned = text.replace(/[^a-zA-Z0-9()]/g, '');
-
-            const match = cleaned.match(/T\(([^)]+)\)TP\(([^)]+)\)PM\(([^)]+)\)(?:M)?O\(([^)]*)\)M?$/i);
-
-            if (!match) {
-                alert(`Nie rozpoznano kodu QR\n\nTwój tekst:\n${text}\n\nPo wyczyszczeniu:\n${cleaned}\n\nPrzykład poprawnego:\nT(zAM3zOp4JCYabvYGvtKIz9Gv0My3OIYs)TP(V3)PM(switch)O(Brama)M`);
+            if (gpsMode === 'waiting') {
+                if (distance <= GPS_OPEN_RADIUS) {
+                    // Aplikacja została uruchomiona już w strefie 200 m.
+                    // Automatyczne otwieranie pozostaje zablokowane do wyłączenia/włączenia GPS.
+                    gpsMode = 'blocked';
+                    showGpsMessage('Nie można użyć automatycznego otwarcia – aplikacja została uruchomiona w strefie 200 m.');
+                } else if (distance <= GPS_ACTIVATION_RADIUS) {
+                    gpsMode = 'armed';
+                    showGpsMessage('Znajdujesz się w obrębie aktywacji. Automatyczne otwieranie jest aktywne.');
+                }
                 return;
             }
 
-            const [, token, pin, modeRaw, labelRaw = ''] = match;
+            if (gpsMode === 'armed' && distance <= GPS_OPEN_RADIUS) {
+                gpsMode = 'opened'; // zabezpieczenie przed wielokrotnym wysłaniem polecenia
+                if (!blynkToken || isAuthorized !== 'true') {
+                    showGpsMessage('Nie można wysłać polecenia – brak autoryzacji aplikacji.');
+                    return;
+                }
+                showGpsMessage('Wysłano polecenie automatycznego otwarcia bramy.');
+                sendBlynkRequest();
+            }
+        }
 
-            const mode = modeRaw.toLowerCase().trim();
-            const label = (labelRaw || '').trim();
-
-            if (!['button', 'switch', 'display'].includes(mode)) {
-                alert(`Nieznany tryb: "${modeRaw}"\nDozwolone: button, switch, display`);
+        function startGps() {
+            stopGps();
+            if (!navigator.geolocation) {
+                showGpsMessage('Ta przeglądarka nie obsługuje lokalizacji GPS.');
+                gpsToggle.checked = false;
+                localStorage.setItem('SGS_gpsEnabled', 'false');
+                return;
+            }
+            if (!window.isSecureContext) {
+                showGpsMessage('GPS wymaga uruchomienia aplikacji przez HTTPS.');
+                gpsToggle.checked = false;
+                localStorage.setItem('SGS_gpsEnabled', 'false');
                 return;
             }
 
-            widgets = widgets.filter(w => w.pin !== pin);
-            widgets.push({ token, pin, mode, label });
-            localStorage.setItem('mySgsWidgets', JSON.stringify(widgets));
-            renderWidgets();
-            closeModal();
+            gpsMode = 'waiting';
+            showGpsMessage('GPS włączony. Sprawdzam Twoją lokalizację…');
+            gpsWatchId = navigator.geolocation.watchPosition(
+                handleGpsPosition,
+                error => {
+                    let message = 'Nie udało się odczytać lokalizacji GPS.';
+                    if (error.code === error.PERMISSION_DENIED) message = 'Brak zgody na dostęp do lokalizacji. Włącz GPS w ustawieniach przeglądarki.';
+                    else if (error.code === error.POSITION_UNAVAILABLE) message = 'Lokalizacja jest obecnie niedostępna.';
+                    else if (error.code === error.TIMEOUT) message = 'Przekroczono czas oczekiwania na lokalizację.';
+                    showGpsMessage(message, 6000);
+                },
+                { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+            );
         }
 
-        function removeWidget(index) {
-            if (!confirm('Usunąć widżet?')) return;
-            widgets.splice(index, 1);
-            localStorage.setItem('mySgsWidgets', JSON.stringify(widgets));
-            renderWidgets();
-            if (isEditMode) toggleEditMode();
+        gpsToggle.checked = localStorage.getItem('SGS_gpsEnabled') === 'true';
+        gpsToggle.addEventListener('change', () => {
+            localStorage.setItem('SGS_gpsEnabled', gpsToggle.checked ? 'true' : 'false');
+            if (gpsToggle.checked) startGps();
+            else {
+                stopGps();
+                gpsMessage.style.display = 'none';
+                showGpsMessage('Automatyczne otwieranie GPS zostało wyłączone.');
+            }
+        });
+        if (gpsToggle.checked) startGps();
+
+        function makeDraggable(el) {
+            let offsetY, isDragging = false;
+            el.addEventListener("mousedown", startDrag);
+            el.addEventListener("touchstart", startDrag);
+            function startDrag(e) {
+                if (!dragEnabled) return;
+                isDragging = true;
+                offsetY = (e.clientY || e.touches[0].clientY) - el.offsetTop;
+                document.addEventListener("mousemove", onDrag);
+                document.addEventListener("mouseup", stopDrag);
+                document.addEventListener("touchmove", onDrag);
+                document.addEventListener("touchend", stopDrag);
+            }
+            function onDrag(e) {
+                if (!isDragging) return;
+                const y = (e.clientY || e.touches[0].clientY) - offsetY;
+                el.style.top = y + "px";
+            }
+            function stopDrag() {
+                if (!isDragging) return;
+                isDragging = false;
+                localStorage.setItem("btn1_top", el.style.top);
+                document.removeEventListener("mousemove", onDrag);
+                document.removeEventListener("mouseup", stopDrag);
+                document.removeEventListener("touchmove", onDrag);
+                document.removeEventListener("touchend", stopDrag);
+            }
         }
 
-        function renderWidgets() {
-            mainScreen.innerHTML = '';
-            widgets.forEach((w, i) => {
-                const div = document.createElement('div');
-                div.className = 'widget';
-                div.dataset.pin = w.pin;
+        function loadButtonPosition() {
+            const top = localStorage.getItem("btn1_top");
+            if (top) openGateBtn.style.top = top;
+            else openGateBtn.style.top = "50%";
+        }
+        makeDraggable(openGateBtn);
+        loadButtonPosition();
 
-                if (w.label) {
-                    const lbl = document.createElement('div');
-                    lbl.className = 'label';
-                    lbl.textContent = w.label;
-                    div.appendChild(lbl);
-                }
-
-                if (w.mode === 'button') {
-                    const btn = document.createElement('button');
-                    btn.textContent = w.label || 'Włącz';
-                    btn.onclick = () => sendBlynk(w.token, w.pin, '1');
-                    div.appendChild(btn);
-                } else if (w.mode === 'switch') {
-                    const labelEl = document.createElement('label');
-                    labelEl.className = 'switch';
-                    const input = document.createElement('input');
-                    input.type = 'checkbox';
-                    input.onchange = e => sendBlynk(w.token, w.pin, e.target.checked ? '1' : '0');
-                    const span = document.createElement('span');
-                    span.className = 'slider';
-                    labelEl.append(input, span);
-                    div.appendChild(labelEl);
-
-                    fetch(`https://blynk.cloud/external/api/get?token=${w.token}&${w.pin}`)
-                        .then(r => r.text()).then(v => input.checked = (v === '1')).catch(console.error);
-                } else if (w.mode === 'display') {
-                    const disp = document.createElement('div');
-                    disp.className = 'simple-display';
-                    disp.textContent = '----';
-                    div.appendChild(disp);
-
-                    const update = () => {
-                        fetch(`https://blynk.cloud/external/api/get?token=${w.token}&${w.pin}`)
-                            .then(r => r.text())
-                            .then(v => disp.textContent = v.trim() || '----')
-                            .catch(() => disp.textContent = 'ERR');
-                    };
-                    update();
-                    setInterval(update, 1500);
-                }
-
-                const removeBtn = document.createElement('button');
-                removeBtn.className = 'remove-btn';
-                removeBtn.textContent = '×';
-                removeBtn.onclick = e => { e.stopPropagation(); removeWidget(i); };
-                div.appendChild(removeBtn);
-
-                mainScreen.appendChild(div);
-            });
-
-            if (isEditMode) toggleEditMode();
+        function askForName() {
+            let name = prompt("Podaj imię:");
+            if (name && name.trim()) {
+                userId = capitalizeName(name.trim());
+                localStorage.setItem("SGS_userId", userId);
+                showMainContent();
+            } else {
+                showLoginNotice();
+            }
         }
 
-        function sendBlynk(token, pin, value) {
-            fetch(`https://blynk.cloud/external/api/update?token=${token}&${pin}=${value}`)
-                .catch(console.error);
+        function showLogoThenAskName() {
+        userId = localStorage.getItem("SGS_userId");
+    
+        if (!userId) {
+            // Użytkownik nie jest zalogowany - pokaż logo, a potem zapytaj o imię
+            logo.style.display = 'block';
+            setTimeout(() => {
+                logo.style.display = 'none';
+                showLoginNotice();
+                }, 3000);
+        } else {
+            // Użytkownik jest już w bazie - od razu pokaż główną treść, bez logo
+            logo.style.display = 'none'; // Upewnij się, że jest ukryte
+            showMainContent();
+            }
         }
 
-        renderWidgets();
+        function showMainContent() {
+            usernameSpan.textContent = userId;
+            mainContent.style.display = 'block';
+            loginNoticeBtn.style.display = 'none';
+            bottomLogo.style.display = 'block';
+            settingsBtn.style.display = 'block';
+        }
+
+        function showLoginNotice() {
+            mainContent.style.display = 'none';
+            loginNoticeBtn.style.display = 'inline-block';
+            bottomLogo.style.display = 'none';
+        }
+
+        loginNoticeBtn.addEventListener('click', askForName);
+
+        openGateBtn.addEventListener('click', () => {
+            if (!userId) return;
+            showMessage("Wysyłam polecenie HTTP", 1000);
+            sendBlynkRequest();
+        });
+
+        function showMessage(text, duration) {
+            const original = status.textContent;
+            status.textContent = text;
+            setTimeout(() => status.textContent = original, duration);
+        }
+
+        function sendBlynkRequest() {
+            fetch(`https://fra1.blynk.cloud/external/api/update?token=${blynkToken}&v3=1`)
+                .then(() => {
+                    setTimeout(() => {
+                        fetch(`https://fra1.blynk.cloud/external/api/update?token=${blynkToken}&v3=0`);
+                    }, 1000);
+                });
+        }
+
+        function logout() {
+            localStorage.removeItem("SGS_userId");
+            userId = null;
+            showLoginNotice();
+        }
+
+        status.addEventListener('mousedown', startLongPress);
+        status.addEventListener('touchstart', startLongPress);
+        status.addEventListener('mouseup', cancelLongPress);
+        status.addEventListener('mouseleave', cancelLongPress);
+        status.addEventListener('touchend', cancelLongPress);
+        status.addEventListener('touchcancel', cancelLongPress);
+
+        function startLongPress(e) {
+            e.preventDefault();
+            if (!userId) return;
+            longPressTimer = setTimeout(logout, 8000);
+        }
+        function cancelLongPress() {
+            if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+        }
+
+        const pinList = [
+            "482913", "193845", "562019", "908172", "334901",
+            "771205", "120984", "659230", "845671", "390128",
+            "781034", "563902", "210947", "998120", "472601",
+            "610293", "384756", "920183", "157490", "663821"
+        ];
+        if (!selectedPin) {
+            selectedPinIndex = Math.floor(Math.random() * pinList.length);
+            selectedPin = pinList[selectedPinIndex];
+            localStorage.setItem("SGS_pin", selectedPin);
+            localStorage.setItem("SGS_pinIndex", selectedPinIndex);
+        }
+
+        authStart();
+        checkUpdate();
     </script>
 </body>
 </html>
